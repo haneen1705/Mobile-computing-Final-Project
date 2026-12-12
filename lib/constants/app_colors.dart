@@ -21,6 +21,7 @@ class AppColors {
   static const Color accentSoft = Color(0xFFD0F8E0);
   static const Color offerCard = Color(0xFFE8F8D7); // Offers today card
   static const Color yellow = Color(0xFFFBC01A); // stars, icons
+  static const Color yellowSolid = Color(0xFFC99A15); // quantity counter "+"
   static const Color aiCard = Color(0xFFFFF9E8);
 
   // Error / favorite
