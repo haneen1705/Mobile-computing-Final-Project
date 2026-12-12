@@ -13,20 +13,47 @@ class ApiService {
 
   /// Products for the Home grid.
   static Future<List<Product>> getProducts({int limit = 30}) async {
-    final response = await http.get(Uri.parse('$baseUrl/products?limit=$limit'));
+    final response = await http.get(
+      Uri.parse('$baseUrl/products?limit=$limit'),
+    );
     return _parseProducts(response);
   }
 
   /// Products of one category, e.g. 'groceries'.
   static Future<List<Product>> getProductsByCategory(String slug) async {
-    final response = await http.get(Uri.parse('$baseUrl/products/category/$slug'));
+    final response = await http.get(
+      Uri.parse('$baseUrl/products/category/$slug'),
+    );
     return _parseProducts(response);
+  }
+
+  /// Products for one of our category cards (see AppCategories).
+  ///  1. localProducts set: return them (no internet needed)
+  ///  2. load every slug at the same time (Future.wait) and put the lists
+  ///     together, e.g. skin-care + beauty for عناية وتجميل
+  ///  3. productIds set: keep only those products
+  static Future<List<Product>> getProductsForCategory(Category category) async {
+    if (category.localProducts.isNotEmpty) {
+      return category.localProducts;
+    }
+    final lists = await Future.wait(
+      category.apiSlugs.map((slug) => getProductsByCategory(slug)),
+    );
+    var products = lists.expand((list) => list).toList();
+    if (category.productIds.isNotEmpty) {
+      products = products
+          .where((product) => category.productIds.contains(product.id))
+          .toList();
+    }
+    return products;
   }
 
   /// Search by name, e.g. searchProducts('bread').
   static Future<List<Product>> searchProducts(String query) async {
     final response = await http.get(
-      Uri.parse('$baseUrl/products/search?q=${Uri.encodeQueryComponent(query)}'),
+      Uri.parse(
+        '$baseUrl/products/search?q=${Uri.encodeQueryComponent(query)}',
+      ),
     );
     return _parseProducts(response);
   }

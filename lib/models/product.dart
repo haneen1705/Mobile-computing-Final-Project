@@ -12,7 +12,8 @@ class Product {
   final String thumbnail;
   final List<String> images;
 
-  Product({
+  // const: lets us write fixed products in code (see AppCategories)
+  const Product({
     required this.id,
     required this.title,
     required this.description,

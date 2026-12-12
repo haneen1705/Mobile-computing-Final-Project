@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 
 /// Every color in the app, taken from the Figma variables.
-/// Use these instead of writing Color(0xFF...) inside a screen,
-/// so all screens keep the same look.
+
 class AppColors {
   // Brand (green)
   static const Color primary = Color(0xFF05543F); // Bg/Brand/default, buttons
@@ -12,11 +11,17 @@ class AppColors {
   static const Color primarySoft = Color(0xFFE6EEEC); // Bg/Card product/Primary
   static const Color primary300 = Color(0xFF69988C);
 
+  // Gradients (Splash background, Onboarding top glow)
+  static const Color splashTop = Color(0xFF0BA67B);
+  static const Color splashBottom = Color(0xFF05543F);
+  static const Color onboardingTop = Color(0xFFA1DCBD);
+
   // Accents
   static const Color accent = Color(0xFF0D833D); // Text/Accent (In stock)
   static const Color accentSoft = Color(0xFFD0F8E0);
   static const Color offerCard = Color(0xFFE8F8D7); // Offers today card
   static const Color yellow = Color(0xFFFBC01A); // stars, icons
+  static const Color yellowSolid = Color(0xFFC99A15); // quantity counter "+"
   static const Color aiCard = Color(0xFFFFF9E8);
 
   // Error / favorite
