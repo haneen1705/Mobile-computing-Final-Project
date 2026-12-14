@@ -1,190 +1,373 @@
-# Zad (زاد) - Flutter Final Project
+# Zad — Arabic Grocery Shopping App
 
-An Arabic (right-to-left) grocery e-commerce app for the Mobile Computing course.
-Design: Figma "E-commerce app - Flutter project". Product data: [dummyjson.com](https://dummyjson.com/docs/products).
+Zad (زاد) is a right-to-left grocery shopping application developed with Flutter as a Mobile Computing course project. It follows the supplied Figma design and demonstrates product discovery, category browsing, product details, cart interactions, and local account flows.
 
-## Run it
+- **Design reference:** [Zad — E-commerce App (Figma)](https://www.figma.com/design/KnD14xftPEUP59BYiosr31/E-commerce-app---Flutter-project--Copy-?node-id=0-1)
+- **Product data:** [DummyJSON Products API](https://dummyjson.com/docs/products)
+- **Flutter package:** `zad_store`
+
+## Contents
+
+- [Project Overview](#project-overview)
+- [Application Flow](#application-flow)
+- [Features and Screens](#features-and-screens)
+- [Technical Architecture](#technical-architecture)
+- [API and Data Models](#api-and-data-models)
+- [State Management](#state-management)
+- [Design System and Assets](#design-system-and-assets)
+- [Project Structure](#project-structure)
+- [Getting Started](#getting-started)
+- [Testing and Build](#testing-and-build)
+- [Course Requirements Coverage](#course-requirements-coverage)
+- [Team Contributions](#team-contributions)
+- [Scope and Limitations](#scope-and-limitations)
+
+## Project Overview
+
+Zad provides an Arabic grocery-shopping experience. Users can browse products and categories, view product information, manage a local shopping cart, and access a profile area.
+
+The project demonstrates:
+
+- Flutter UI development and responsive layouts.
+- Right-to-left (RTL) application layout and Arabic localization.
+- Named-route navigation and passing data between screens.
+- REST API integration and JSON model parsing.
+- Local state management for cart, favorites, and user sessions.
+- Reusable widgets and separation of application responsibilities.
+- Implicit and explicit animations, including a Hero transition.
+
+The remote product catalog is supplied by DummyJSON. Grocery-specific content that is not adequately represented by the remote catalog is configured locally.
+
+## Application Flow
+
+```mermaid
+flowchart TD
+    A[Splash] --> B[Onboarding]
+    B --> C[Login]
+    C --> D[Main Application]
+    C --> E[Sign Up]
+    E --> D
+    F[Continue as Guest] --> D
+    D --> G[Home]
+    D --> H[Categories]
+    D --> I[Profile]
+    D --> J[Cart]
+    G --> K[Product Details]
+    H --> L[Category Products]
+    L --> K
+    K --> J
+```
+
+Named routes are centralized in `lib/constants/app_routes.dart`. Product and category data are passed to destination screens through route arguments. The main navigation shell preserves the state of its primary tabs; the cart is also accessible through the cart shortcut in the application UI.
+
+## Features and Screens
+
+### Splash and Onboarding
+
+- Displays the Zad brand identity.
+- Uses an `AnimationController` for the splash transition.
+- Presents three onboarding pages through `PageView`.
+- Supports swipe navigation, page indicators, Skip, and Start actions.
+
+### Login
+
+- Provides email and password fields with form validation.
+- Supports password visibility and a Remember Me option.
+- Provides guest access and navigation to Sign Up.
+- Displays validation feedback for invalid input.
+- Keeps the account flow local; it does not authenticate against a remote identity provider.
+
+### Sign Up
+
+- Collects first name, last name, email, and password.
+- Validates the submitted fields.
+- Provides navigation back to Login.
+- Continues to the main application after successful demo registration.
+
+### Home
+
+- Displays the greeting and delivery-address area.
+- Provides product search and quick actions.
+- Includes Today's Offers and add-to-cart interactions.
+- Displays the advertisement carousel and brands row.
+- Loads recommended products from the API.
+- Shows loading, error/retry, and empty-result states where applicable.
+
+### Categories
+
+- Displays the locally configured grocery categories in a searchable grid.
+- Opens the corresponding Category Products screen when a category is selected.
+
+### Category Products
+
+- Loads products according to the selected category configuration.
+- Supports product search and product filtering.
+- Provides tabs for all products, offers, and top-rated products.
+- Supports sorting by price and rating.
+- Displays products in a two-column grid.
+- Uses local product data for categories that are not adequately represented by the remote catalog.
+
+### Product Details
+
+- Receives a `Product` object through route arguments.
+- Displays product images, rating, availability, price, discount, brand, and description when the data is available.
+- Supports image selection with an `AnimatedSwitcher` transition.
+- Uses a `Hero` transition between a product card and its details image.
+- Supports favorites and quantity selection.
+- Adds the selected quantity to the shared cart and displays feedback.
+- Loads similar products with loading and error/retry states.
+
+### Cart
+
+- Displays cart items, quantities, and calculated totals.
+- Supports increasing and decreasing quantities.
+- Confirms item removal through an `AlertDialog`.
+- Provides a delivery-slot selection interface for demonstration.
+- Displays suggested products and an empty-cart state.
+- Includes a demo checkout confirmation; it does not process a payment or submit a real order.
+
+### Profile
+
+- Displays the current local user or guest information.
+- Supports editing profile details in the current in-memory session.
+- Provides access to the shared favorites list.
+- Confirms logout before returning to Login.
+- Shows informational feedback for options that are not connected to backend services.
+
+## Technical Architecture
+
+The application is organized by responsibility:
+
+- **Screens** contain page-level layouts, navigation, and screen interactions.
+- **Widgets** contain reusable interface components.
+- **Models** represent application and API data, including JSON deserialization.
+- **Services** centralize API access and shared application state.
+- **Constants** contain route names, colors, theme configuration, strings, and category definitions.
+
+The root widget, `ZadApp`, configures the theme, Arabic locale, localization delegates, named routes, scroll behavior, and the responsive phone-width frame.
+
+### Navigation and layout
+
+- `AppRoutes` centralizes named route definitions.
+- `MainShell` hosts the main navigation areas and preserves tab state.
+- `AppScrollBehavior` enables mouse dragging for scrollable content on web and desktop.
+- `PhoneFrame` constrains the application to a maximum width of 430 logical pixels on wider windows.
+
+### Reusable UI components
+
+Reusable components include `ProductCard`, `ProductImage`, `QuantityStepper`, `PriceText`, `SearchField`, `LoadingView`, `ErrorView`, `PageIndicator`, and `CircleArrowButton`.
+
+## API and Data Models
+
+API requests are centralized in `lib/services/api_service.dart` and use the DummyJSON base URL:
+
+```text
+https://dummyjson.com
+```
+
+The application uses the following product endpoints:
+
+| Purpose | Endpoint |
+|---|---|
+| Home product list | `GET /products?limit=30` |
+| Products by category | `GET /products/category/{slug}` |
+| Product search | `GET /products/search?q={query}` |
+| Product details data | `GET /products/{id}` |
+| API category list | `GET /products/categories` |
+
+### Data models
+
+**Product** (`lib/models/product.dart`) represents product information, including ID, title, description, category, price, discount percentage, rating, stock availability, brand, thumbnail, and image gallery. `Product.fromJson` converts API JSON into a typed product object.
+
+**Category** (`lib/models/category.dart`) represents category display information and product-source configuration. The displayed category list is configured in `lib/constants/app_categories.dart`; a category can define API slugs, product IDs to retain, or local products.
+
+### Loading and error handling
+
+API-backed screens represent the request lifecycle through loading, success, error/retry, and applicable empty-result states. Shared `LoadingView` and `ErrorView` widgets are used to keep feedback consistent.
+
+DummyJSON supplies sample product data. It is not a live grocery inventory and does not provide real-time stock or pricing.
+
+## State Management
+
+The application uses Flutter's built-in state mechanisms rather than an external state-management package.
+
+### Cart and favorites
+
+`CartService` (`lib/services/cart_service.dart`) maintains shared cart and favorites state. It supports adding products, changing quantities, removing items, clearing the cart, calculating cart totals and counts, and toggling/checking favorites. Its `ValueNotifier` notifies listening widgets when shared cart or favorites data changes.
+
+### User session
+
+`UserSession` (`lib/services/user_session.dart`) maintains the current demo user through a `ValueNotifier`. It supports login-form flow, demo registration, guest access, profile updates, and logout. Session data is held in memory for the current application run and is not backed by a user database.
+
+## Design System and Assets
+
+- The interface uses Arabic text and right-to-left layout.
+- Shared colors are defined in `AppColors`.
+- Shared typography and component styling are configured in `AppTheme`.
+- El Messiri is bundled locally for Arabic text.
+- Plus Jakarta Sans is used for numeric price styling.
+- Images and icons are stored under `assets/images/`.
+- Font files are stored under `assets/fonts/`.
+
+Flutter asset paths are case-sensitive on web. New asset subfolders must be declared in the `assets` section of `pubspec.yaml`.
+
+## Project Structure
+
+```text
+lib/
+├── main.dart
+├── constants/
+│   ├── app_categories.dart
+│   ├── app_colors.dart
+│   ├── app_routes.dart
+│   ├── app_strings.dart
+│   └── app_theme.dart
+├── models/
+│   ├── cart_item.dart
+│   ├── category.dart
+│   ├── home_offer.dart
+│   ├── onboarding_item.dart
+│   └── product.dart
+├── screens/
+│   ├── splash_screen.dart
+│   ├── onboarding_screen.dart
+│   ├── login_screen.dart
+│   ├── signup_screen.dart
+│   ├── main_shell.dart
+│   ├── home_screen.dart
+│   ├── categories_screen.dart
+│   ├── category_products_screen.dart
+│   ├── product_details_screen.dart
+│   ├── cart_screen.dart
+│   └── profile_screen.dart
+├── services/
+│   ├── api_service.dart
+│   ├── cart_service.dart
+│   └── user_session.dart
+└── widgets/
+    ├── categories/
+    └── home/
+
+assets/
+├── fonts/
+└── images/
+
+test/
+├── account_test.dart
+└── home_overflow_test.dart
+```
+
+## Getting Started
+
+### Prerequisites
+
+- Flutter SDK and a Dart SDK compatible with the constraint in `pubspec.yaml`.
+- Google Chrome, an Android emulator, or a connected device.
+- Internet access for API-backed product content.
+
+### Install dependencies
+
+Run from the repository root:
 
 ```bash
 flutter pub get
-flutter run -d edge     # or chrome / an emulator
 ```
 
-After `pub get` on Windows, 3 generated files under `windows/flutter/` show as changed.
-Don't commit them: `git checkout -- windows/flutter`.
+### Run on Chrome
 
-## Progress
-
-| Screen | Owner | Status |
-| --- | --- | --- |
-| Splash | A (Haneen) | Done |
-| Onboarding (3 pages) | A (Haneen) | Done |
-| Home | A (Haneen) | Done |
-| Categories | A (Haneen) | Done |
-| Category products | A (Haneen) | Done |
-| Login, Sign up | B | Not started (placeholder with buttons to move on) |
-| Product details | B | Placeholder (Hero image, title, price, description) |
-| Cart | B | Not started (opened from the green cart button) |
-| Profile | B | Not started (3rd tab) |
-
-## What the finished screens do
-
-App flow: **Splash -> Onboarding (3 pages) -> Login -> MainShell** (bottom nav: الرئيسية, الفئات, حسابك +
-a floating green cart button). Splash and Onboarding can't be reached again with Back.
-
-### Splash (`lib/screens/splash_screen.dart`)
-Covers the bonus **AnimationController** requirement.
-- One `AnimationController` runs for 2 seconds; three animations read from it in their own time slots (`Interval`):
-  the green gradient circle grows from the center (0 - 0.5), the logo shrinks from 1.8x to normal (0.4 - 1)
-  and fades in (0.4 - 0.8). This recreates Figma "Splash Screen 2" -> "Splash Screen 1".
-- `AnimatedBuilder` redraws each frame; when the animation ends it goes to onboarding with `pushReplacementNamed`
-  (so Back doesn't return to the splash).
-
-### Onboarding (`lib/screens/onboarding_screen.dart`)
-- A `Stack`: green glow at the top, a `PageView` of the 3 phone images, a white sheet with a curved top
-  (`ClipPath` + `_CurvedTopClipper`) and the تخطي (Skip) button.
-- `_currentPage` is the state; `onPageChanged` calls `setState`.
-- Three **implicit animations**: `AnimatedSwitcher` (text fades between pages), `AnimatedContainer`
-  (active dot grows, in `widgets/page_indicator.dart`) and `AnimatedOpacity` (back button hidden on page 1).
-- Skip and ابدأ الآن (last page) go to Login with `pushReplacementNamed`.
-- Page texts and images live in `lib/models/onboarding_item.dart`.
-
-### MainShell (`lib/screens/main_shell.dart`)
-- `BottomNavigationBar` with 3 tabs (Home, Categories, Profile) inside an `IndexedStack`, so each tab keeps its
-  scroll position. A green line under the selected tab slides with `AnimatedAlign`.
-- **Cart is not a tab anymore**: the round green `FloatingActionButton` opens it with `pushNamed(AppRoutes.cart)`.
-
-### Home (`lib/screens/home_screen.dart`, parts in `lib/widgets/home/`)
-- **Transparent `AppBar`** with the greeting and the delivery address (`home_greeting.dart`). It turns green when
-  the page scrolls under it (`WidgetStateColor` + `scrolledUnder`).
-  Tapping the address opens a **`BottomSheet`** with 3 addresses; the chosen one comes back with `Navigator.pop`.
-- **Header** (`home_header.dart`): a `Stack` with the big green circle, the search field, "تبغي أساعدك؟" and 4 quick actions.
-  Pressing Search on the keyboard swaps the products list for `ApiService.searchProducts(text)`.
-- **عروض اليوم** (`today_offers_section.dart`): a countdown made with `Timer` + `setState`, and a horizontal list of
-  4 fixed offers (`models/home_offer.dart`). Each has a + button that becomes a counter.
-- **Ads** (`ads_carousel.dart`): a `PageView` that auto-plays, with `AnimatedContainer` dots.
-- **Brands** (`brands_row.dart`): a marquee that scrolls by itself (`AnimationController` + `Transform.translate`).
-- **منتجات تناسب ذوقك**: a `FutureBuilder` over `ApiService.getProducts()`, showing `LoadingView`, then `ErrorView` with
-  Retry, then a horizontal `ListView` of `ProductCard`. The green wave behind it is a `ClipPath` (`wave_background.dart`).
-  Tapping a card opens Details with the Product as the route argument (**Hero** animation on the image).
-  Adding to the cart shows a **`SnackBar`**.
-
-### Categories (`lib/screens/categories_screen.dart`)
-- A search field and a **`GridView`** with 3 cards per row (`widgets/categories/category_card.dart`, a real `Card`).
-- The 18 categories are a local list with our Figma names, pictures and colors: `lib/constants/app_categories.dart`.
-  الاحتياجات اليومية was replaced by **عناية وتجميل** (skincare + makeup).
-- Typing filters the cards (`setState` on every letter).
-- Tapping a card: `Navigator.pushNamed(context, AppRoutes.categoryProducts, arguments: category)` (passing data).
-
-### Category products (`lib/screens/category_products_screen.dart`)
-- `AppBar` with the category name and a round back button on the right.
-- A search field that filters the loaded products while typing.
-- A **`TabBar`** (الكل, العروض = 10% off or more, الأعلى تقييماً = rating 4+) with a `TabBarView`, so you can also swipe.
-- The filter button opens a **`BottomSheet`** to sort by price (low/high) or rating.
-- A `FutureBuilder` over `ApiService.getProductsForCategory(category)`: `LoadingView`, `ErrorView` + Retry,
-  then a 2-column `GridView` of `ProductCard(fill: true)`.
-
-**Where the products come from:** dummyjson has no Arabic grocery categories, and almost all its food is in one
-`groceries` category. So each card says which dummyjson categories to load (`apiSlugs`) and, for food, which product
-ids to keep (`productIds`); e.g. منتجات الألبان keeps Milk (32) and Eggs (23). dummyjson has no bread, so المخبوزات
-shows 4 fixed breads from the Figma frame (`localProducts`, ids 2001+, pictures in `assets/images/products/`).
-الأسماك and اللحوم have only 1 product each because dummyjson only has one.
-
-## Requirements checklist (from the project PDF)
-
-| Requirement | Where | Status |
-| --- | --- | --- |
-| 4+ screens (Splash, Home, Details, ...) | all screens | Done (Details is still a placeholder) |
-| Scaffold + AppBar, Row, Column, Stack, Container, Padding, Card | Home, Categories | Done |
-| ListView / GridView | Home (ListView), Categories + Category products (GridView) | Done |
-| StatefulWidget + setState, a button that changes the screen | + button / counter, search, tabs | Done |
-| **Form + TextFormField + validation** | Login, Sign up (B) | **Left** |
-| Named routes + passing data | `AppRoutes`, Product / Category as route arguments | Done |
-| BottomNavigationBar / TabBar / Drawer | MainShell, Category products | Done |
-| AlertDialog / SnackBar / BottomSheet | SnackBar + BottomSheet done | AlertDialog **left** (Cart delete or Logout, B) |
-| http API + model with fromJson | `ApiService`, `Product.fromJson` | Done |
-| FutureBuilder + loading + error with Retry | Home, Category products | Done |
-| 2+ implicit animations + Hero | Onboarding, ProductCard, MainShell; Hero card -> Details | Done |
-| Bonus: AnimationController | Splash, Brands marquee | Done |
-| Folders: screens, models, widgets, services | `lib/` | Done |
-
-## What's left
-
-**Person B**
-- **Login / Sign up:** `Form` with `GlobalKey<FormState>`, `TextFormField`s with validators (email, password...),
-  `SnackBar` when invalid, `pushReplacementNamed(AppRoutes.main)` on success. *This is the only requirement nobody has done yet.*
-- **Product details:** thumbnails, heart, rating, quantity (reuse `QuantityStepper`), أضف إلى السلة -> `CartService.add`,
-  similar products with `ProductCard(useHero: false)`. Use `ProductImage(path: product.thumbnail)` for the picture,
-  because some products have asset pictures (offers, breads).
-- **Cart:** list of `CartService.items` with `QuantityStepper`, total, an **`AlertDialog`** before deleting an item, empty state.
-- **Profile:** avatar, settings cards, Logout with an **`AlertDialog`**, then
-  `pushNamedAndRemoveUntil(context, AppRoutes.login, (route) => false)`.
-
-**Person A**
-- Commit Home + Categories on `feature/browsing`, push, and open a Pull Request into `main`.
-
-## Shared things you can reuse (Person B, read this)
-
-- **Colors:** always use `AppColors` (`lib/constants/app_colors.dart`). New: `yellowSolid` (counter +).
-- **Font:** El Messiri is a local font (`assets/fonts/`, family `ElMessiri`) and is the theme default, so every `Text`
-  uses it automatically. Prices: `AppTheme.numbers(...)` (Plus Jakarta Sans).
-- **Widgets:**
-  - `ProductCard`: the Figma product card (a `Card`, 154 x 236). Heart, discount badge, and a + button that turns into
-    a - 1 + counter once the product is in the cart. Pass `useHero: false` for "similar products" on Details, and
-    `fill: true` inside a `GridView` (green image box style).
-  - `QuantityStepper`: the round - 2 + counter. Use it in Cart and Details.
-  - `ProductImage(path: ...)`: shows a network or an asset picture (paths starting with `assets/`).
-  - `SearchField`, `PriceText`, `ErrorView` (Retry button), `LoadingView`, `CircleArrowButton`, `PageIndicator`.
-- **Cart and favorites (`CartService`) changed:** `add`, `increase`, `decrease` (removes at 1), `remove`, `clear`,
-  `quantityOf(product)`, `items`, `count`, `total`, `isFavorite`, `toggleFavorite`.
-  **Always change the cart through these methods**: they notify `CartService.changes` (a `ValueNotifier`), and
-  every card listens to it, so a counter on Home updates when you change the quantity in Cart.
-  To refresh your own screen: `CartService.changes.addListener(...)` in `initState` (remove it in `dispose`) and `setState`.
-- **Data from a card to Details:** the Product comes in as the route argument:
-  `final product = ModalRoute.of(context)!.settings.arguments as Product;`
-- **Models:** `Product` now has a `const` constructor (for fixed products). `Category` now has `name`, `image`, `color`,
-  `apiSlugs`, `productIds`, `localProducts`.
-- **`main.dart`:** `AppScrollBehavior` (lets the mouse drag lists on web) and `PhoneFrame` (on a wide window the app
-  stays phone-width, max 430px, centered).
-- **Tests:** `flutter test test/home_overflow_test.dart` checks Home, the cards and Categories for overflow at 360-430px.
-- **After a change to a model or to assets, do a full restart** (Stop, then Run). Hot reload keeps old objects and can
-  show a red "Null is not a subtype of String" screen.
-
-### Assets exported from Figma (`assets/images/`)
-
-| Folder | What's inside | Used by |
-| --- | --- | --- |
-| `Logo.png` (white), `logo-colored.png` (green) | Logos | Splash (white); Login, Sign up (green) |
-| `screen-onboarding-image-*.png` | Phone mockups | Onboarding |
-| `icons/` | `Mail`, `pass_outline`, `Icon-google`, `apple-logo`, `heart`, `Star`, `plus`, `Minus`, `shopping-cart`, `truck-deliver`, `search`, `mic`, `image-scan`, arrows... | Login form, Details, Cart, Home |
-| `icons/Nav/` | Bottom nav icons (selected / unselected) | MainShell |
-| `icons/profile/` | Profile list icons (`edit_profile`, `Order`, `Favorite`, `Address`, `settings`, `Logout`...) | Profile |
-| `categories/` | 18 category pictures (`beauty.png`: Unsplash photo by pmv chamara) | Categories |
-| `products/`, `ads/`, `brands/`, `pattern/` | Fixed images for Home sections and header pattern | Home, headers |
-| `profile_image.png` | Avatar | Profile |
-
-Every subfolder is listed under `assets:` in `pubspec.yaml`. **If you add a new subfolder, add a line for it**,
-otherwise its images won't load. File names are case-sensitive on web (`Logo.png` is not `logo.png`).
-
-## Folders
-
-```
-lib/
-  main.dart            MaterialApp: theme, Arabic RTL, named routes      (shared)
-  constants/           colors, theme, route names, texts, category list   (shared)
-  models/              Product, Category, CartItem, OnboardingItem, HomeOffer (shared)
-  services/            ApiService (http), CartService (cart + favorites) (shared)
-  widgets/             reusable widgets                                  (shared)
-  screens/             one file per screen; the owner is written at the top
-assets/images/         images exported from Figma
-assets/fonts/          El Messiri font files
+```bash
+flutter run -d chrome
 ```
 
-## Git rules
+### Run on an Android emulator or connected device
 
-1. Work on your own branch: `feature/browsing` (A) or `feature/account` (B).
-2. Only edit your own screen files. Shared files (`main.dart`, `pubspec.yaml`, `constants/`, `models/`,
-   `services/`, `widgets/`) only after telling your teammate.
-3. Before you start each day: `git checkout main`, `git pull`, then `git checkout <your branch>` and `git merge main`.
-4. When a screen works: push your branch, open a Pull Request into `main`, the other person reviews and merges it.
-5. Check the Problems tab is empty before every push.
+List available devices:
+
+```bash
+flutter devices
+```
+
+Then run the application using the device ID shown by Flutter:
+
+```bash
+flutter run -d <device-id>
+```
+
+### Build an Android release APK
+
+```bash
+flutter build apk --release
+```
+
+The generated APK is located at:
+
+```text
+build/app/outputs/flutter-apk/app-release.apk
+```
+
+## Testing and Build
+
+Run the following checks from the repository root:
+
+```bash
+dart format --output=none --set-exit-if-changed lib test
+flutter analyze
+flutter test
+```
+
+The test suite includes coverage for account forms and navigation, guest access, profile editing, favorites, logout, product details interactions, cart calculations and interactions, and layout behavior.
+
+**Latest reported local verification:** `flutter analyze` completed with no issues, `flutter test` passed all 15 tests, Chrome launch succeeded, and `flutter build apk --release` generated the Android release APK. Re-run these checks after any subsequent code changes.
+
+## Course Requirements Coverage
+
+The implementation demonstrates the following course concepts:
+
+- [x] Multiple application screens, including Splash, Home, Product Details, and supporting screens.
+- [x] `Scaffold`, `AppBar`, `Row`, `Column`, `Stack`, `Container`, `Padding`, and `Card` layouts.
+- [x] `ListView` and `GridView` for scrollable product and category content.
+- [x] Stateful interaction using `StatefulWidget` and `setState`.
+- [x] Forms using `TextFormField` and validation.
+- [x] Named routes and data passed between screens.
+- [x] Navigation using the application's bottom navigation and category tabs.
+- [x] `AlertDialog` and `SnackBar` interactions.
+- [x] HTTP requests using the `http` package.
+- [x] Model classes with `fromJson` parsing.
+- [x] `FutureBuilder` with loading, error, and retry states for API-backed content.
+- [x] Implicit animations and an explicit animation using `AnimationController`.
+- [x] A `Hero` transition between a product card and Product Details.
+- [x] Separation of code into screens, models, widgets, and services.
+
+## Team Contributions
+
+### Haneen Al-Metwally
+
+- Splash screen and onboarding flow.
+- Home screen and product-browsing sections.
+- Categories and Category Products screens.
+
+### Tasneem Shaaban
+
+- Login and Sign Up screens.
+- Product Details screen.
+- Cart screen and shopping interactions.
+- Profile screen and local user-session interactions.
+
+### Shared project foundation
+
+The project is built on a shared foundation, including application setup, navigation integration, design system, data models, API integration, shared services, and reusable widgets. Shared-file changes were coordinated to maintain compatibility between the two feature areas.
+
+## Scope and Limitations
+
+Zad is a course demonstration application. The following capabilities are local or illustrative rather than production backend integrations:
+
+- Login and registration do not authenticate against a remote account service.
+- User-session data is held in memory and is not persisted after the application closes.
+- Cart and favorites are maintained locally in memory.
+- Google and Apple sign-in are not connected to provider authentication.
+- Password recovery is informational/demo-only.
+- Checkout is a demonstration flow; no payment is processed and no real order is submitted.
+- Delivery scheduling, address management, order history, AI features, subscriptions, and settings are not connected to backend services.
+- DummyJSON supplies sample product data rather than live grocery inventory.
+
+A production release would require backend authentication, persistent storage, live inventory and order services, and a payment integration. These services are outside the scope of the current course implementation.
