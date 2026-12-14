@@ -9,14 +9,15 @@ import '../models/product.dart';
 ///
 /// Change the cart only through the methods below (add, increase, decrease,
 /// remove, clear): each one tells [changes], so every product card and screen
-/// that listens to it redraws with the new quantity.
+/// that listens to it redraws with the new quantity or favorite state.
 class CartService {
   static final List<CartItem> items = [];
   static final Set<int> favoriteIds = {};
+  static final Map<int, Product> favoriteProducts = {};
 
-  /// A counter that goes up after every cart change.
+  /// A counter that goes up after every cart or favorite change.
   /// Listen to it with ValueListenableBuilder, or addListener in initState
-  /// (and removeListener in dispose), to redraw when the cart changes.
+  /// (and removeListener in dispose), to redraw when the shared state changes.
   static final ValueNotifier<int> changes = ValueNotifier(0);
 
   static void _notify() => changes.value++;
@@ -68,7 +69,11 @@ class CartService {
   static void toggleFavorite(Product product) {
     if (!favoriteIds.remove(product.id)) {
       favoriteIds.add(product.id);
+      favoriteProducts[product.id] = product;
+    } else {
+      favoriteProducts.remove(product.id);
     }
+    _notify();
   }
 
   static CartItem? _find(Product product) {
